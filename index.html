@@ -1,0 +1,446 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DigiClip</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#16121a;color:#eee;max-width:420px;margin:auto;padding:16px}
+h2{margin:0 0 4px}
+label{display:block;margin-top:16px;font-size:14px;opacity:.75}
+input,select{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:10px;border:0}
+input[type=color]{height:46px;padding:2px}
+input[type=range]{padding:0}
+.row{display:flex;gap:12px}.row>div{flex:1}
+button{width:100%;margin-top:22px;padding:14px;font-size:17px;border:0;border-radius:12px;background:#ff5fa2;color:#fff;cursor:pointer}
+small{opacity:.6}
+button.tog{background:#2e2536;margin-top:16px}
+button.tog.on{background:#ff5fa2}
+button.sm{margin-top:10px;padding:11px;font-size:15px;background:#2e2536}
+input[type=file]{background:#2e2536;color:#eee;font-size:14px}
+button.ic{margin-top:8px;padding:10px;font-size:22px;background:#2e2536}
+.kao{display:flex;flex-wrap:wrap;gap:8px}
+.kao button{width:auto;flex:1 1 45%;margin-top:8px;padding:10px;font-size:15px;background:#2e2536}
+.sws{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+label.h{font-size:22px;font-weight:700;opacity:1;margin-top:20px}
+label.h span{font-size:14px;font-weight:400;opacity:.75}
+details summary{margin-top:16px;font-size:14px;opacity:.75;cursor:pointer}
+.sws i{width:26px;height:26px;border-radius:50%;border:2px solid #fff4;cursor:pointer}
+.btbar{display:flex;align-items:center;gap:10px;margin:10px 0 6px;padding:10px;background:#241c2b;border-radius:12px}
+.btbar button{margin-top:0;width:auto;padding:9px 14px;font-size:14px;white-space:nowrap}
+.btbar span{font-size:13px;opacity:.85}
+</style></head><body>
+<h2>&#128150; DigiClip</h2>
+<div class="btbar">
+<button id="btBtn" onclick="btToggle()">Kết nối Bluetooth</button>
+<span id="btSt">Chưa kết nối (dùng Chrome)</span>
+</div>
+<small>Thay đổi được áp dụng ngay. Bấm Lưu để giữ lại sau khi tắt nguồn.</small>
+<label class="h">&#9733; CHỮ <span>(Chọn icon bên dưới)</span></label>
+<input id="t" maxlength="100">
+<div class="row">
+<button class="ic" onclick="add('&lt;3')">&#10084;</button>
+<button class="ic" onclick="add(':music:')">&#9835;</button>
+<button class="ic" onclick="add(':star:')">&#9733;</button>
+</div>
+<div class="kao">
+<button onclick="add(':happy:')">(˶&gt;⩊&lt;˶)</button>
+<button onclick="add(':sparkle:')">⋆˙⟡</button>
+<button onclick="add(':tsu:')">ツ</button>
+<button onclick="add(':shy:')">(• ᴖ •)</button>
+<button onclick="add(':cry:')">(╥‸╥)</button>
+</div>
+<div class="row">
+<div><label>Màu chữ</label><input type="color" id="fg"><div class="sws" id="fgs"></div></div>
+<div><label>Màu nền</label><input type="color" id="bg"><div class="sws" id="bgs"></div></div>
+</div>
+<details><summary>Ảnh nền</summary>
+<label>Kiểu nền</label>
+<select id="bm"><option value="0">Màu nền</option><option value="1">Ảnh nền (tải từ điện thoại)</option></select>
+<input type="file" id="bf" accept="image/*" style="margin-top:8px">
+<button class="sm" onclick="upBg()">Tải ảnh nền lên kẹp tóc</button>
+<button class="sm" onclick="delBg()">Xóa ảnh nền</button>
+<small id="bst"></small>
+</details>
+<label>Cỡ chữ</label><input type="range" id="z" min="1" max="10">
+<label>Hiển thị</label>
+<select id="v">
+<option value="0">Chữ chạy</option>
+<option value="1">Chỉ phát clip</option>
+<option value="2">Luân phiên chữ và clip</option>
+</select>
+<label class="h">&#9733; CLIP / ẢNH / GIF</label>
+<input type="file" id="cf" accept="image/*,video/*">
+<div class="row">
+<div><label>Số khung/giây</label><select id="cfps"><option>10</option><option>15</option><option selected>20</option></select></div>
+<div><label>Crop</label><select id="cfit"><option value="cover">Phủ kín</option><option value="contain">Vừa khung</option><option value="crop">Crop (tự cắt)</option></select></div>
+</div>
+<div id="cropbox" style="display:none">
+<canvas id="crc" width="360" height="240" style="width:100%;touch-action:none;border-radius:10px;background:#111;margin-top:12px"></canvas>
+<label>Phóng to / thu nhỏ ảnh</label><input type="range" id="czm" min="0" max="100" value="0" data-l="1">
+<small id="cin">Chọn file ở trên. Kéo ảnh để dời, hai ngón để phóng to. Phần trong khung hồng 320x172 sẽ được lưu.</small>
+<button class="sm" onclick="cropReset()">Đặt lại khung crop</button>
+</div>
+<button class="sm" onclick="upClip()">Tải lên kẹp tóc</button>
+<button class="sm" onclick="delClip()">Xóa clip</button>
+<small id="cst"></small>
+<label>Hiệu ứng cho ảnh nền và clip</label>
+<select id="fx"><option value="0">Không</option><option value="1">Nhấp nháy</option><option value="2">Sóng</option><option value="3">Mờ dần</option></select>
+<label>Animation</label>
+<select id="m">
+<option value="0">Chạy chữ</option>
+<option value="1">Cầu vồng</option>
+<option value="2">Sóng</option>
+<option value="3">Nhấp nháy</option>
+<option value="4">Mờ dần</option>
+</select>
+<label>Tốc độ</label><input type="range" id="s" min="1" max="12">
+<label>Độ sáng</label><input type="range" id="b" min="10" max="255">
+<button class="tog" id="fl" onclick="tf()">&#128259; Xoay 180°</button>
+<button onclick="send(1)">Lưu</button>
+<script>
+const $=i=>document.getElementById(i);
+const NUS_SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX ='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX ='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+let bleDev=null,rxChar=null,txChar=null,rxBuf='',waiters=[],bleBusy=Promise.resolve();
+
+function setBtUI(ok){
+ $('btBtn').textContent=ok?'Ngắt kết nối':'Kết nối Bluetooth';
+ $('btBtn').style.background=ok?'#2e2536':'#ff5fa2';
+ $('btSt').textContent=ok?'Đã kết nối DigiClip':'Chưa kết nối (dùng Chrome)';
+}
+function onNotify(e){
+ rxBuf+=new TextDecoder().decode(e.target.value);
+ let idx;
+ while((idx=rxBuf.indexOf('\n'))>=0){
+  const line=rxBuf.slice(0,idx).trim();rxBuf=rxBuf.slice(idx+1);
+  if(line&&waiters.length)waiters.shift()(line);
+ }
+}
+function waitLine(ms=5000){
+ return new Promise((ok,er)=>{
+  const fn=v=>{clearTimeout(t);ok(v)};
+  const t=setTimeout(()=>{const i=waiters.indexOf(fn);if(i>=0)waiters.splice(i,1);er('Hết thời gian chờ Bluetooth')},ms);
+  waiters.push(fn);
+ });
+}
+function gattLock(fn){
+ const p=bleBusy.then(fn);
+ bleBusy=p.catch(()=>{});
+ return p;
+}
+function btWrite(bytes){
+ return gattLock(async()=>{
+  if(!rxChar)throw 'Chưa kết nối Bluetooth';
+  const wr=sl=>rxChar.writeValueWithResponse?rxChar.writeValueWithResponse(sl):rxChar.writeValue(sl);
+  for(let o=0;o<bytes.length;o+=180){
+   await wr(bytes.subarray(o,o+180));
+  }
+ });
+}
+async function btCmd(obj,waitMs=4000){
+ if(!rxChar)throw 'Chưa kết nối Bluetooth';
+ const p=waitLine(waitMs);
+ await btWrite(new TextEncoder().encode(JSON.stringify(obj)+'\n'));
+ return await p;
+}
+async function btToggle(){
+ if(bleDev&&bleDev.gatt.connected){bleDev.gatt.disconnect();setBtUI(false);return}
+ try{
+  if(!navigator.bluetooth){alert('Trình duyệt không hỗ trợ Web Bluetooth. Hãy dùng Google Chrome trên Android/PC.');return}
+  bleDev=await navigator.bluetooth.requestDevice({
+   filters:[{name:'DigiClip'}],
+   optionalServices:[NUS_SVC]
+  });
+  bleDev.addEventListener('gattserverdisconnected',()=>{rxChar=null;txChar=null;setBtUI(false)});
+  const g=await bleDev.gatt.connect();
+  const s=await g.getPrimaryService(NUS_SVC);
+  rxChar=await s.getCharacteristic(NUS_RX);
+  txChar=await s.getCharacteristic(NUS_TX);
+  await txChar.startNotifications();
+  txChar.addEventListener('characteristicvaluechanged',onNotify);
+  setBtUI(true);
+  const res=await btCmd({cmd:'get'});
+  const c=JSON.parse(res);
+  $('t').value=c.t.normalize('NFC');$('m').value=c.m;$('fg').value=c.fg;$('bg').value=c.bg;
+  $('z').value=c.z;$('s').value=c.s;$('b').value=c.b;flip=c.f?1:0;showFlip();$('v').value=c.v;
+  clipSt(c.a);$('bm').value=c.bm;$('fx').value=c.fx;bgSt(c.g);
+ }catch(e){if(e.name!='NotFoundError')alert('Lỗi Bluetooth: '+e)}
+}
+
+document.querySelectorAll('input,select').forEach(e=>{if(!e.dataset.l)e.oninput=()=>send(0)});
+document.querySelectorAll('input[type=range],input[type=color],select').forEach(e=>e.addEventListener('change',()=>e.blur()));
+document.querySelectorAll('input[type=range]').forEach(e=>e.addEventListener('touchstart',()=>{if(document.activeElement&&document.activeElement.id=='t')document.activeElement.blur()},{passive:true}));
+
+function add(s){$('t').value+=s;send(0)}
+// ---- Clip: đổi GIF/video thành các khung JPEG 320x172 rồi gửi qua BLE ----
+const AW=320,AH=172,MAXF=200;
+const cv=document.createElement('canvas');cv.width=AW;cv.height=AH;
+const cx=cv.getContext('2d');
+function st(t){$('cst').textContent=t}
+function clipSt(a){st(a<0?'Bộ nhớ SPIFFS chưa sẵn sàng':a>0?'Đã có clip: '+a+' khung':'Chưa có clip')}
+function draw(src,sw,sh,fit){
+ cx.fillStyle='#000';cx.fillRect(0,0,AW,AH);
+ cx.imageSmoothingQuality='high';
+ if(fit=='crop'){cx.drawImage(src,cox,coy,csw*cz,csh*cz);return}
+ const k=fit=='cover'?Math.max(AW/sw,AH/sh):Math.min(AW/sw,AH/sh),w=sw*k,h=sh*k;
+ cx.drawImage(src,(AW-w)/2,(AH-h)/2,w,h)}
+// ---- Crop thủ công: kéo / phóng to ảnh trong khung 320x172 ----
+const VW=360,VH=240,FX=(VW-AW)/2,FY=(VH-AH)/2;
+const crc=$('crc'),cctx=crc.getContext('2d');
+let cs=null,csw=1,csh=1,cz=1,cox=0,coy=0,cmin=.1,cmax=4,ckey='',lastSel='cf';
+const fkey=f=>f?f.name+'|'+f.size+'|'+f.lastModified:'';
+function zToSlider(){$('czm').value=Math.round(100*Math.log(cz/cmin)/Math.log(cmax/cmin))}
+function zoomAt(nz,ax,ay){nz=Math.min(cmax,Math.max(cmin,nz));
+ cox=ax-(ax-cox)*nz/cz;coy=ay-(ay-coy)*nz/cz;cz=nz;zToSlider()}
+function cropDraw(){
+ cctx.fillStyle='#111';cctx.fillRect(0,0,VW,VH);
+ if(cs){cctx.imageSmoothingQuality='high';cctx.drawImage(cs,FX+cox,FY+coy,csw*cz,csh*cz);
+  cctx.fillStyle='rgba(0,0,0,.6)';
+  cctx.fillRect(0,0,VW,FY);cctx.fillRect(0,FY+AH,VW,VH-FY-AH);
+  cctx.fillRect(0,FY,FX,AH);cctx.fillRect(FX+AW,FY,FX,AH)}
+ cctx.strokeStyle='#ff5fa2';cctx.lineWidth=2;cctx.strokeRect(FX,FY,AW,AH)}
+function cropReset(){
+ if(!cs)return;
+ cz=Math.max(AW/csw,AH/csh);cmin=Math.min(AW/csw,AH/csh)*.5;cmax=Math.max(cz*5,cmin*2);
+ cox=(AW-csw*cz)/2;coy=(AH-csh*cz)/2;zToSlider();cropDraw()}
+async function cropLoad(f){
+ if(!f)return;
+ try{
+  let b;
+  if(f.type.startsWith('video/')){
+   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+   const u=URL.createObjectURL(f);v.src=u;
+   v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(v);
+   try{
+    await onceEv(v,'loadedmetadata',15000,'video');
+    try{await v.play()}catch(e){}
+    v.pause();await wait(100);
+    b=await createImageBitmap(v)
+   }finally{v.remove();URL.revokeObjectURL(u)}}
+  else b=await createImageBitmap(f);
+  cs=b;csw=b.width;csh=b.height;ckey=fkey(f);cropReset();
+  $('cin').textContent='Kéo ảnh để dời, hai ngón để phóng to. Phần trong khung hồng 320x172 sẽ được lưu.'
+ }catch(e){cs=null;ckey='';cropDraw();$('cin').textContent='Không đọc được file này để crop'}}
+function isCrop(){return $('cfit').value=='crop'}
+function cropShow(){
+ $('cropbox').style.display=isCrop()?'block':'none';
+ if(isCrop()){cropDraw();const f=$(lastSel).files[0];if(f&&fkey(f)!=ckey)cropLoad(f)}}
+async function cropReady(f){
+ if(!isCrop()||fkey(f)==ckey)return true;
+ await cropLoad(f);return false}
+$('cfit').addEventListener('change',cropShow);
+$('cf').addEventListener('change',()=>{lastSel='cf';cropShow()});
+$('bf').addEventListener('change',()=>{lastSel='bf';cropShow()});
+$('czm').addEventListener('input',()=>{
+ zoomAt(cmin*Math.pow(cmax/cmin,$('czm').value/100),AW/2,AH/2);cropDraw()});
+const ptr=new Map();let pd=0;
+crc.onpointerdown=e=>{crc.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pd=0};
+crc.onpointermove=e=>{
+ if(!ptr.has(e.pointerId)||!cs)return;
+ const k=VW/crc.getBoundingClientRect().width,p=ptr.get(e.pointerId);
+ const dx=(e.clientX-p.x)*k,dy=(e.clientY-p.y)*k;
+ ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptr.size==1){cox+=dx;coy+=dy}
+ else if(ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(pd)zoomAt(cz*d/pd,AW/2,AH/2);pd=d}
+ cropDraw()};
+crc.onpointerup=crc.onpointercancel=e=>{ptr.delete(e.pointerId);pd=0};
+crc.onwheel=e=>{e.preventDefault();zoomAt(cz*(e.deltaY<0?1.1:1/1.1),AW/2,AH/2);cropDraw()};
+cropDraw();
+function jpg(){return new Promise(r=>cv.toBlob(r,'image/jpeg',0.8))}
+async function fromDecoder(f,fit,fps){
+ const dec=new ImageDecoder({data:await f.arrayBuffer(),type:f.type});
+ await dec.completed;
+ const n=dec.tracks.selectedTrack.frameCount,step=1000/fps,out=[];
+ let t=0,next=0;
+ for(let i=0;i<n&&out.length<MAXF;i++){
+  const r=await dec.decode({frameIndex:i}),im=r.image,d=(im.duration||100000)/1000;
+  draw(im,im.displayWidth,im.displayHeight,fit);im.close();
+  const end=t+d;let b=null;
+  while(next<end&&out.length<MAXF){if(!b)b=await jpg();out.push(b);next+=step}
+  t=end;st('Đang xử lý '+(i+1)+'/'+n)}
+ return out}
+function lzw(data,mc,n){
+ const clear=1<<mc,eoi=clear+1;let size=mc+1,next=eoi+1,mask=(1<<size)-1;
+ const pre=new Int16Array(4096),suf=new Uint8Array(4096),stack=new Uint8Array(4097),out=new Uint8Array(n);
+ let bits=0,acc=0,di=0,op=0,old=-1,first=0;
+ for(let i=0;i<clear;i++)suf[i]=i;
+ while(op<n){
+  while(bits<size){if(di>=data.length)return out;acc|=data[di++]<<bits;bits+=8}
+  let code=acc&mask;acc>>=size;bits-=size;
+  if(code==clear){size=mc+1;next=eoi+1;mask=(1<<size)-1;old=-1;continue}
+  if(code==eoi)break;
+  if(old==-1){out[op++]=suf[code];old=code;first=code;continue}
+  const inC=code;let sp=0;
+  if(code>=next){stack[sp++]=first;code=old}
+  while(code>=clear){stack[sp++]=suf[code];code=pre[code]}
+  first=suf[code];stack[sp++]=first;
+  if(next<4096){pre[next]=old;suf[next]=first;next++;if((next&mask)==0&&next<4096){size++;mask=(1<<size)-1}}
+  old=inC;
+  while(sp>0&&op<n)out[op++]=stack[--sp]}
+ return out}
+function* gifFrames(u8){
+ let p=6;const W=u8[p]|u8[p+1]<<8,H=u8[p+2]|u8[p+3]<<8,fl=u8[p+4];p+=7;
+ let gct=null;if(fl&128){const n=3<<((fl&7)+1);gct=u8.subarray(p,p+n);p+=n}
+ const cur=new Uint8ClampedArray(W*H*4);let gce=null,last=null;
+ const skip=()=>{while(p<u8.length&&u8[p]){p+=u8[p]+1}p++};
+ while(p<u8.length){
+  const b=u8[p++];
+  if(b==0x3B)break;
+  if(b==0x21){const lb=u8[p++];
+   if(lb==0xF9)gce={disp:(u8[p+1]>>2)&7,tr:(u8[p+1]&1)?u8[p+4]:-1,delay:((u8[p+2]|u8[p+3]<<8)*10)||100};
+   skip();continue}
+  if(b!=0x2C)continue;
+  const fx=u8[p]|u8[p+1]<<8,fy=u8[p+2]|u8[p+3]<<8,fw=u8[p+4]|u8[p+5]<<8,fh=u8[p+6]|u8[p+7]<<8,ff=u8[p+8];p+=9;
+  let ct=gct;if(ff&128){const n=3<<((ff&7)+1);ct=u8.subarray(p,p+n);p+=n}
+  const mc=u8[p++],chunks=[];let tl=0;
+  while(p<u8.length&&u8[p]){const sz=u8[p++];chunks.push(u8.subarray(p,p+sz));p+=sz;tl+=sz}p++;
+  const data=new Uint8Array(tl);let o=0;chunks.forEach(c=>{data.set(c,o);o+=c.length});
+  const idx=lzw(data,mc,fw*fh);
+  if(last){
+   if(last.disp==2){for(let y=0;y<last.h;y++)for(let x=0;x<last.w;x++){const q=((last.y+y)*W+last.x+x)*4;if(q>=0&&q<cur.length){cur[q]=cur[q+1]=cur[q+2]=cur[q+3]=0}}}
+   else if(last.disp==3&&last.saved)cur.set(last.saved)}
+  const disp=gce?gce.disp:0,tr=gce?gce.tr:-1;
+  const saved=disp==3?cur.slice():null;
+  const inter=ff&64,rows=[];
+  if(inter){for(const[s0,st]of[[0,8],[4,8],[2,4],[1,2]])for(let y=s0;y<fh;y+=st)rows.push(y)}
+  else for(let y=0;y<fh;y++)rows.push(y);
+  for(let r=0;r<fh;r++){const y=rows[r];
+   for(let x=0;x<fw;x++){const v=idx[r*fw+x];if(v==tr)continue;
+    const X=fx+x,Y=fy+y;if(X>=W||Y>=H)continue;
+    const q=(Y*W+X)*4,c=v*3;cur[q]=ct[c];cur[q+1]=ct[c+1];cur[q+2]=ct[c+2];cur[q+3]=255}}
+  yield {rgba:cur,delay:gce?gce.delay:100,w:W,h:H};
+  last={disp:disp,x:fx,y:fy,w:fw,h:fh,saved:saved};gce=null}}
+async function fromGif(f,fit,fps){
+ const u8=new Uint8Array(await f.arrayBuffer());
+ if(String.fromCharCode(u8[0],u8[1],u8[2])!='GIF')throw 'File GIF không hợp lệ';
+ const W=u8[6]|u8[7]<<8,H=u8[8]|u8[9]<<8;
+ const gc=document.createElement('canvas');gc.width=W;gc.height=H;const gx=gc.getContext('2d');
+ const step=1000/fps,out=[];let t=0,next=0,i=0;
+ for(const fr of gifFrames(u8)){
+  if(out.length>=MAXF)break;
+  gx.putImageData(new ImageData(fr.rgba,W,H),0,0);
+  draw(gc,W,H,fit);
+  const end=t+fr.delay;let b=null;
+  while(next<end&&out.length<MAXF){if(!b)b=await jpg();out.push(b);next+=step}
+  t=end;st('Đang xử lý khung '+(++i))}
+ if(!out.length)throw 'GIF không có khung hình';
+ return out}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function onceEv(el,ev,ms,msg){return new Promise((ok,er)=>{
+ const to=setTimeout(()=>er(msg),ms);
+ el.addEventListener(ev,()=>{clearTimeout(to);ok()},{once:true})})}
+async function fromVideo(f,fps,fit){
+ const v=document.createElement('video');
+ v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');
+ v.preload='auto';v.src=URL.createObjectURL(f);
+ v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(v);
+ try{
+  const meta=onceEv(v,'loadedmetadata',20000,'Không đọc được video (hết thời gian)');
+  v.load();await meta;
+  try{await v.play()}catch(e){}
+  v.pause();await wait(100);
+  if(!isFinite(v.duration)||v.duration<=0)throw 'Video không hợp lệ';
+  const n=Math.max(1,Math.min(MAXF,Math.floor(v.duration*fps))),out=[];
+  for(let i=0;i<n;i++){
+   const sk=onceEv(v,'seeked',8000,'Không đọc được khung video thứ '+(i+1));
+   v.currentTime=Math.min(i/fps,Math.max(0,v.duration-0.05));
+   await sk;await wait(40);
+   draw(v,v.videoWidth,v.videoHeight,fit);out.push(await jpg());st('Đang xử lý '+(i+1)+'/'+n)}
+  return out
+ }finally{v.remove();URL.revokeObjectURL(v.src)}}
+async function fromImage(f,fit){
+ const b=await createImageBitmap(f);
+ draw(b,b.width,b.height,fit);return [await jpg()]}
+
+async function sendBinBle(blob,type,out){
+ if(!rxChar)throw 'Chưa kết nối Bluetooth';
+ const u8=new Uint8Array(await blob.arrayBuffer());
+ const ready=await btCmd({cmd:'upload',type:type,size:u8.length},5000);
+ if(ready!='ready')throw 'ESP32 từ chối nhận file ('+ready+')';
+ await gattLock(async()=>{
+  let CHUNK=180,o=0,doneP=null;
+  const wr=sl=>rxChar.writeValueWithResponse?rxChar.writeValueWithResponse(sl):rxChar.writeValue(sl);
+  while(o<u8.length){
+   let end=Math.min(u8.length,o+CHUNK);
+   if(end>=u8.length&&!doneP)doneP=waitLine(20000);
+   try{
+    await wr(u8.subarray(o,end));
+    o=end;
+   }catch(e){
+    if(o===0&&CHUNK>20){CHUNK=20;doneP=null;continue}
+    throw e;
+   }
+   out('Đang tải lên '+Math.round(o*100/u8.length)+'%');
+  }
+  const res=await doneP;
+  if(res!='ok')throw 'Kẹp tóc không lưu được file ('+res+')';
+ });
+}
+
+let busy=false;
+async function upClip(){
+ const f=$('cf').files[0];if(!f){st('Hãy chọn file GIF hoặc video trước');return}
+ if(busy)return;busy=true;
+ try{
+  if(!await cropReady(f)){st('Hãy chỉnh khung crop, rồi bấm Tải lên kẹp tóc lần nữa');busy=false;return}
+  const fit=$('cfit').value,fps=+$('cfps').value;let fr;
+  const isGif=f.type=='image/gif'||/\.gif$/i.test(f.name);
+  if(f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name))fr=await fromVideo(f,fps,fit);
+  else if(isGif){
+   try{if(!window.ImageDecoder)throw 0;fr=await fromDecoder(f,fit,fps)}
+   catch(e){fr=await fromGif(f,fit,fps)}
+  }else if(window.ImageDecoder&&/webp|png|avif/.test(f.type)){try{fr=await fromDecoder(f,fit,fps)}catch(e){fr=await fromImage(f,fit)}}
+  else fr=await fromImage(f,fit);
+  const n=fr.length,d=Math.round(1000/fps);let tot=0;fr.forEach(b=>tot+=b.size);
+  if(tot>1200000)throw 'Clip quá nặng ('+Math.round(tot/1024)+' KB). SPIFFS hỗ trợ tối đa ~1.2 MB, hãy chọn clip ngắn hơn hoặc giảm số khung/giây';
+  const sizes=new Uint32Array(n);fr.forEach((b,i)=>sizes[i]=b.size);
+  const head=new Uint8Array([68,65,78,74,AW&255,AW>>8,AH&255,AH>>8,n&255,n>>8,d&255,d>>8]);
+  await sendBinBle(new Blob([head,sizes].concat(fr)),'clip',st);
+  $('v').value=1;send(0);clipSt(n);st('Xong! '+n+' khung, '+(Math.round(n*d/100)/10)+' giây')
+ }catch(e){st('Lỗi: '+e)}
+ busy=false}
+function bst(t){$('bst').textContent=t}
+function bgSt(g){bst(g<0?'Bộ nhớ SPIFFS chưa sẵn sàng':g>0?'Đã có ảnh nền':'Chưa có ảnh nền')}
+async function upBg(){
+ const f=$('bf').files[0];if(!f){bst('Hãy chọn ảnh trước');return}
+ if(busy)return;busy=true;
+ try{
+  if(!await cropReady(f)){bst('Hãy chỉnh khung crop, rồi bấm Tải ảnh nền lên lần nữa');busy=false;return}
+  const b=await createImageBitmap(f);
+  draw(b,b.width,b.height,$('cfit').value);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));
+  await sendBinBle(blob,'bg',bst);
+  $('bm').value=1;send(0);bgSt(1)
+ }catch(e){bst('Lỗi: '+e)}
+ busy=false}
+async function delBg(){try{await btCmd({cmd:'clearbg'});if($('bm').value!=0){$('bm').value=0;send(0)}bgSt(0)}catch(e){bst('Lỗi: '+e)}}
+async function delClip(){try{await btCmd({cmd:'clear'});if($('v').value!=0){$('v').value=0;send(0)}clipSt(0)}catch(e){st('Lỗi: '+e)}}
+let flip=0;
+function showFlip(){$('fl').classList.toggle('on',!!flip)}
+function tf(){flip=flip?0:1;showFlip();send(0)}
+const COLORS=['#000000','#ffffff','#ff0000','#ff6600','#ffcc00','#00cc44','#00ccff','#0066ff','#9933ff','#ff00aa','#333333','#666666','#990000','#663300','#006633','#003366'];
+function mk(box,id){COLORS.forEach(c=>{const i=document.createElement('i');i.style.background=c;
+ i.onclick=()=>{$(id).value=c;send(0)};$(box).appendChild(i)})}
+mk('fgs','fg');mk('bgs','bg');
+let tmr,sending=false,pendingSave=false;
+function send(save){
+ if(save)pendingSave=true;
+ clearTimeout(tmr);
+ tmr=setTimeout(async()=>{
+  if(!rxChar||busy)return;
+  if(sending){send(0);return}
+  sending=true;
+  const isSave=pendingSave;pendingSave=false;
+  const obj={
+   t:$('t').value.normalize('NFD'),m:+$('m').value,fg:$('fg').value,bg:$('bg').value,
+   z:+$('z').value,s:+$('s').value,b:+$('b').value,f:flip,v:+$('v').value,bm:+$('bm').value,fx:+$('fx').value
+  };
+  if(isSave)obj.save=1;
+  try{
+   await btCmd(obj);
+   if(isSave)alert('Đã lưu!');
+  }catch(e){if(isSave)alert('Lỗi: '+e)}
+  sending=false;
+ },save?0:120);
+}
+</script></body></html>
